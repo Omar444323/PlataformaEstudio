@@ -108,3 +108,20 @@ create policy "notas_asignatura: propias" on public.notas_asignatura
   for all
   using (public.es_usuario_permitido() and autor = auth.jwt() ->> 'email')
   with check (public.es_usuario_permitido() and autor = auth.jwt() ->> 'email');
+
+-- Página por la que va cada uno en cada documento (components/VisorApuntes.jsx).
+create table if not exists public.posicion_documento (
+  correo          text not null default (auth.jwt() ->> 'email'),
+  documento_id    uuid not null references public.documentos (id) on delete cascade,
+  pagina          int not null default 1,
+  actualizado_en  timestamptz not null default now(),
+  primary key (correo, documento_id)
+);
+
+alter table public.posicion_documento enable row level security;
+
+drop policy if exists "posicion_documento: propia" on public.posicion_documento;
+create policy "posicion_documento: propia" on public.posicion_documento
+  for all to authenticated
+  using (public.es_usuario_permitido() and correo = auth.jwt() ->> 'email')
+  with check (public.es_usuario_permitido() and correo = auth.jwt() ->> 'email');

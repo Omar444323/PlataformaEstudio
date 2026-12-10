@@ -11,6 +11,16 @@ estado de la sincronización con Blackboard.
    Preview).
 4. Despliega. Anota la URL, por ejemplo `https://estudio.vercel.app`.
 
+## Base de datos
+
+En **Supabase → SQL Editor**, ejecuta estos ficheros en este orden. Todos se pueden volver a
+ejecutar sin romper nada:
+
+1. `supabase/base.sql`: usuarios permitidos, notas, suscripciones push y registro de sincronización.
+   Después añade los dos correos en `usuarios_permitidos` (hay un ejemplo comentado).
+2. `supabase/apuntes.sql`: documentos, anotaciones, bloc por asignatura y posición de lectura.
+3. `supabase/transporte.sql` y `supabase/transporte-avisos.sql`.
+
 ## Conectar el login de Google
 
 1. **Google Cloud → Credenciales → tu cliente OAuth**, añade en "URIs de redireccionamiento
