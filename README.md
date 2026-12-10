@@ -11,6 +11,31 @@ estado de la sincronización con Blackboard.
    Preview).
 4. Despliega. Anota la URL, por ejemplo `https://estudio.vercel.app`.
 
+## Base de datos
+
+En **Supabase → SQL Editor**, ejecuta estos ficheros en este orden. Todos se pueden volver a
+ejecutar sin romper nada:
+
+1. `supabase/base.sql`: usuarios permitidos, notas, suscripciones push, avisos de entregas y registro
+   de sincronización.
+   Después añade los dos correos en `usuarios_permitidos` (hay un ejemplo comentado).
+2. `supabase/apuntes.sql`: documentos, anotaciones, bloc por asignatura y posición de lectura.
+3. `supabase/transporte.sql` y `supabase/transporte-avisos.sql`.
+4. `supabase/cron.sql`: sincronización con Blackboard cada 6 horas y avisos de entregas.
+
+## Edge Functions
+
+Están en `supabase/functions/`, una carpeta por función, copiadas de las desplegadas:
+
+- `sync-blackboard`: copia Blackboard al calendario de Google y escribe en `sync_log`.
+- `avisos`: notificación push con las entregas de las próximas 48 horas.
+- `eventos`: devuelve entregas o calendario personal como JSON para la app.
+- `transporte` y `transporte-avisos`: EMT, Cercanías y aviso a 5 minutos.
+
+`sync-blackboard`, `avisos` y `transporte-avisos` las llama pg_cron con la cabecera
+`x-cron-secret`, así que se despliegan sin verificación de JWT. `eventos` y `transporte` sí la
+necesitan.
+
 ## Conectar el login de Google
 
 1. **Google Cloud → Credenciales → tu cliente OAuth**, añade en "URIs de redireccionamiento

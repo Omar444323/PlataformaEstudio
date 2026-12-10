@@ -1,0 +1,25 @@
+name: Build
+
+# Comprueba que la app compila en cada PR y en cada push a main,
+# para que un cambio roto no llegue a Vercel.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          # Valores falsos: el build no se conecta a Supabase, solo necesita que existan.
+          NEXT_PUBLIC_SUPABASE_URL: https://ejemplo.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci
+          NEXT_PUBLIC_ALLOWED_EMAILS: ci@ejemplo.com
