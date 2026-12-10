@@ -1,9 +1,9 @@
 -- Base: las tablas que usa la app y que no estaban en ningún otro .sql del repo.
 -- Ejecútalo PRIMERO en Supabase → SQL Editor, antes de apuntes.sql y transporte.sql.
--- Todo es idempotente: en la base de datos actual no cambia nada que ya exista.
 --
--- Reconstruido a partir del código (columnas que lee y escribe la app). Si la tabla real
--- tiene alguna columna más, "create table if not exists" la deja como está.
+-- Copiado de la base de datos real (columnas, claves y políticas, comprobado el 2026-12-10).
+-- Es idempotente: en la base actual vuelve a crear las mismas políticas con el mismo nombre
+-- y no toca los datos.
 
 -- 1. Quién puede entrar. Lo consulta es_usuario_permitido() y las Edge Functions.
 create table if not exists public.usuarios_permitidos (
@@ -11,9 +11,9 @@ create table if not exists public.usuarios_permitidos (
 );
 
 alter table public.usuarios_permitidos enable row level security;
--- Sin políticas: solo la lee la función security definer y el service_role.
+-- Sin políticas: solo la leen la función security definer y el service_role.
 
--- Rellena con los dos correos (cámbialos por los reales):
+-- En una instalación nueva, añade los dos correos:
 -- insert into public.usuarios_permitidos (email) values
 --   ('correo1@gmail.com'), ('correo2@gmail.com')
 -- on conflict do nothing;
@@ -43,40 +43,75 @@ create table if not exists public.notas (
 
 alter table public.notas enable row level security;
 
-drop policy if exists "notas: compartidas" on public.notas;
-create policy "notas: compartidas" on public.notas
-  for all to authenticated
-  using (public.es_usuario_permitido())
-  with check (public.es_usuario_permitido());
+drop policy if exists "permitidos_leen_notas" on public.notas;
+drop policy if exists "permitidos_crean_notas" on public.notas;
+drop policy if exists "permitidos_editan_notas" on public.notas;
+drop policy if exists "permitidos_borran_notas" on public.notas;
+
+create policy "permitidos_leen_notas" on public.notas
+  for select to authenticated using (public.es_usuario_permitido());
+create policy "permitidos_crean_notas" on public.notas
+  for insert to authenticated with check (public.es_usuario_permitido());
+create policy "permitidos_editan_notas" on public.notas
+  for update to authenticated
+  using (public.es_usuario_permitido()) with check (public.es_usuario_permitido());
+create policy "permitidos_borran_notas" on public.notas
+  for delete to authenticated using (public.es_usuario_permitido());
 
 -- 3. Suscripciones push de cada dispositivo (components/Avisos.jsx y Transporte.jsx).
---    La app hace upsert por endpoint; la Edge Function transporte-avisos las lee con service_role.
+--    La app hace upsert por endpoint; las Edge Functions las leen con service_role.
 create table if not exists public.push_subs (
   endpoint   text primary key,
   p256dh     text not null,
   auth       text not null,
   correo     text not null default (auth.jwt() ->> 'email'),
-  creado_en  timestamptz not null default now()
+  creada_en  timestamptz not null default now()
 );
 
 alter table public.push_subs enable row level security;
 
-drop policy if exists "push_subs: propias" on public.push_subs;
-create policy "push_subs: propias" on public.push_subs
+drop policy if exists "permitidos_gestionan_sus_subs" on public.push_subs;
+create policy "permitidos_gestionan_sus_subs" on public.push_subs
   for all to authenticated
-  using (public.es_usuario_permitido() and correo = auth.jwt() ->> 'email')
-  with check (public.es_usuario_permitido() and correo = auth.jwt() ->> 'email');
+  using (public.es_usuario_permitido())
+  with check (public.es_usuario_permitido());
 
--- 4. Registro del sincronizador de Blackboard (pestaña Sincronización, app/api/estado).
---    Lo escribe el sincronizador con service_role y lo lee la API con service_role.
+-- 4. Avisos de entregas: qué se ha avisado ya (para no repetir) y el historial de envíos.
+--    Los escribe con service_role la función que manda los avisos (no está en el repo).
+create table if not exists public.avisos_enviados (
+  uid         text primary key,
+  enviado_en  timestamptz not null default now()
+);
+
+alter table public.avisos_enviados enable row level security;
+-- Sin políticas: solo service_role.
+
+create table if not exists public.avisos_historial (
+  id             uuid primary key default gen_random_uuid(),
+  titulo         text not null,
+  cuerpo         text not null,
+  entregas       int not null default 0,
+  destinatarios  int not null default 0,
+  fallos         text,
+  enviado_en     timestamptz not null default now()
+);
+
+alter table public.avisos_historial enable row level security;
+
+drop policy if exists "permitidos_leen_historial" on public.avisos_historial;
+create policy "permitidos_leen_historial" on public.avisos_historial
+  for select to authenticated using (public.es_usuario_permitido());
+
+-- 5. Registro del sincronizador de Blackboard (pestaña Sincronización, app/api/estado).
+--    Lo escribe el sincronizador y lo lee la API, los dos con service_role.
 create table if not exists public.sync_log (
   id          bigint generated always as identity primary key,
   ran_at      timestamptz not null default now(),
   ok          boolean not null,
-  feed_count  int,
-  created     int,
-  updated     int,
-  deleted     int,
+  feed_count  int not null default 0,
+  created     int not null default 0,
+  updated     int not null default 0,
+  deleted     int not null default 0,
   error       text
 );
 

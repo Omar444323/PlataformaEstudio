@@ -16,7 +16,8 @@ estado de la sincronización con Blackboard.
 En **Supabase → SQL Editor**, ejecuta estos ficheros en este orden. Todos se pueden volver a
 ejecutar sin romper nada:
 
-1. `supabase/base.sql`: usuarios permitidos, notas, suscripciones push y registro de sincronización.
+1. `supabase/base.sql`: usuarios permitidos, notas, suscripciones push, avisos de entregas y registro
+   de sincronización.
    Después añade los dos correos en `usuarios_permitidos` (hay un ejemplo comentado).
 2. `supabase/apuntes.sql`: documentos, anotaciones, bloc por asignatura y posición de lectura.
 3. `supabase/transporte.sql` y `supabase/transporte-avisos.sql`.
