@@ -77,7 +77,8 @@ create policy "permitidos_gestionan_sus_subs" on public.push_subs
   with check (public.es_usuario_permitido());
 
 -- 4. Avisos de entregas: qué se ha avisado ya (para no repetir) y el historial de envíos.
---    Los escribe con service_role la función que manda los avisos (no está en el repo).
+--    avisos_enviados la escribe la función avisos con service_role. avisos_historial no la
+--    escribe ninguna función desplegada ahora mismo (se conserva por los datos que tenga).
 create table if not exists public.avisos_enviados (
   uid         text primary key,
   enviado_en  timestamptz not null default now()
