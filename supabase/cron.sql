@@ -38,3 +38,22 @@ select cron.schedule(
   );
   $$
 );
+
+-- Domingos a las 18:00 UTC (19:00 en invierno y 20:00 en verano en Madrid): resumen de la semana.
+-- Llama a la misma función avisos con ?modo=semana. Quita lo que cada uno ya marcó como hecho.
+select cron.schedule(
+  'resumen-semanal',
+  '0 18 * * 0',
+  $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url')
+           || '/functions/v1/avisos?modo=semana',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 30000
+  );
+  $$
+);
