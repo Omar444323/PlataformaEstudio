@@ -9,6 +9,7 @@ import Horario from "../components/Horario";
 import Apuntes from "../components/Apuntes";
 import Avisos from "../components/Avisos";
 import Agenda from "../components/Agenda";
+import Faltas from "../components/Faltas";
 import Transporte, { TransporteResumen } from "../components/Transporte";
 import { momento, proximasClases, cuandoEs } from "../lib/horario";
 
@@ -31,6 +32,7 @@ function urlCalendario(id, modo = "AGENDA") {
 const I = {
   inicio: "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z",
   horario: "M4 5h16v14H4zM4 10h16M4 14.5h16M9.5 5v14M15 5v14",
+  faltas: "M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M9 12l6 6M15 12l-6 6",
   sync: "M5 5h14v15H5zM5 9h14M9 3v4M15 3v4M8 13h3M8 16h6",
   personal: "M5 5h14v15H5zM5 9h14M9 3v4M15 3v4M12 12.5a1.8 1.8 0 1 0 0 .01M9 17.5c.6-1.4 1.7-2 3-2s2.4.6 3 2",
   transporte: "M6 4h12a2 2 0 0 1 2 2v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2zM4 11h16M7.5 14h.01M16.5 14h.01M7 17v3M17 17v3",
@@ -52,7 +54,7 @@ function Icono({ d }) {
 
 const SECCIONES = [
   { grupo: null, items: [["inicio", "Inicio"]] },
-  { grupo: "Calendario", items: [["horario", "Horario"], ["sync", "Entregas"], ["personal", "Personal"], ["transporte", "Transporte"]] },
+  { grupo: "Calendario", items: [["horario", "Horario"], ["faltas", "Faltas"], ["sync", "Entregas"], ["personal", "Personal"], ["transporte", "Transporte"]] },
   { grupo: "Estudio", items: [["apuntes", "Apuntes"], ["notas", "Notas"], ["pomodoro", "Pomodoro"], ["lienzo", "Lienzo"]] },
   { grupo: "Mantenimiento", items: [["estado", "Sincronización"]] },
 ];
@@ -60,9 +62,10 @@ const SECCIONES = [
 const PAGINAS = {
   inicio: { titulo: "Hoy", entradilla: null },
   horario: { titulo: "Horario", entradilla: "Tus clases de cada día, con lo que toca ahora." },
+  faltas: { titulo: "Faltas", entradilla: "Lo que has faltado a cada módulo y cuánto margen te queda. Solo lo ves tú." },
   sync: {
     titulo: "Entregas",
-    entradilla: "Copia de Blackboard. Se actualiza sola cada 6 horas.",
+    entradilla: "Copia de Blackboard. Márcalas al entregarlas y dejarán de avisarte.",
   },
   personal: { titulo: "Personal", entradilla: "Tu calendario de Google, solo lo ves tú." },
   transporte: { titulo: "Transporte", entradilla: "Tu autobús de la EMT y tu línea de Cercanías, en tiempo real." },
@@ -240,6 +243,7 @@ export default function Inicio() {
 
           {pestana === "inicio" && <Resumen sesion={sesion} correo={correo} ir={ir} />}
           {pestana === "horario" && <Horario />}
+          {pestana === "faltas" && <Faltas />}
           {pestana === "sync" && <CalendarioSync />}
           {pestana === "personal" && <CalendarioPersonal correo={correo} />}
           {pestana === "transporte" && <Transporte />}

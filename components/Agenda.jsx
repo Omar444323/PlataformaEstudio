@@ -46,6 +46,9 @@ export default function Agenda({ fuente = "entregas", dias = 60 }) {
   const [eventos, setEventos] = useState(null);
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
+  // Marcas de "hecha" (solo entregas). null = la tabla no existe todavía o no se pudo leer.
+  const [hechas, setHechas] = useState(null);
+  const [yo, setYo] = useState("");
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -64,6 +67,15 @@ export default function Agenda({ fuente = "entregas", dias = 60 }) {
       const json = await res.json();
       if (!res.ok || json.ok === false) throw new Error(json.error || "No se pudo cargar");
       setEventos(json.eventos);
+
+      if (fuente === "entregas") {
+        setYo(data.session.user?.email?.toLowerCase() ?? "");
+        const uids = json.eventos.map((e) => e.id).filter(Boolean);
+        const { data: filas, error: errHechas } = uids.length
+          ? await supabase.from("entregas_hechas").select("uid, correo").in("uid", uids)
+          : { data: [], error: null };
+        setHechas(errHechas ? null : filas);
+      }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -74,6 +86,21 @@ export default function Agenda({ fuente = "entregas", dias = 60 }) {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  const alternarHecha = async (uid, marcar) => {
+    // Cambio optimista: se ve al momento y se deshace si falla.
+    const antes = hechas;
+    setHechas((h) =>
+      marcar ? [...h, { uid, correo: yo }] : h.filter((x) => !(x.uid === uid && x.correo === yo))
+    );
+    const { error: e } = marcar
+      ? await supabase.from("entregas_hechas").insert({ uid })
+      : await supabase.from("entregas_hechas").delete().eq("uid", uid).eq("correo", yo);
+    if (e) {
+      setHechas(antes);
+      setError(`No se pudo guardar: ${e.message}`);
+    }
+  };
 
   if (error)
     return (
@@ -108,11 +135,18 @@ export default function Agenda({ fuente = "entregas", dias = 60 }) {
     else grupos.push({ clave, fecha: ev.inicio, eventos: [ev] });
   }
 
+  const marcas = hechas ?? [];
+  const mia = (uid) => marcas.some((x) => x.uid === uid && x.correo === yo);
+  const deOtros = (uid) => marcas.filter((x) => x.uid === uid && x.correo !== yo).map((x) => x.correo.split("@")[0]);
+  const pendientes = eventos.filter((ev) => !mia(ev.id)).length;
+
   return (
     <div className="agenda">
       <p className="agenda-cabecera">
         <span className="aviso">
-          {eventos.length} {eventos.length === 1 ? "evento" : "eventos"} en {dias} días
+          {hechas && fuente === "entregas"
+            ? `${pendientes} ${pendientes === 1 ? "pendiente" : "pendientes"} de ${eventos.length} en ${dias} días`
+            : `${eventos.length} ${eventos.length === 1 ? "evento" : "eventos"} en ${dias} días`}
         </span>
         <button className="boton secundario" onClick={cargar} disabled={cargando}>
           {cargando ? "Actualizando…" : "Actualizar"}
@@ -125,13 +159,29 @@ export default function Agenda({ fuente = "entregas", dias = 60 }) {
           <ul>
             {g.eventos.map((ev) => {
               const falta = cuantoFalta(ev.inicio);
+              const hecha = hechas && mia(ev.id);
+              const otros = hechas ? deOtros(ev.id) : [];
+              const clase = hecha ? "evento hecha" : falta.urgente ? "evento urgente" : "evento";
               return (
-                <li key={ev.id} className={falta.urgente ? "evento urgente" : "evento"}>
+                <li key={ev.id} className={clase}>
+                  {hechas && (
+                    <input
+                      type="checkbox"
+                      className="marcar-hecha"
+                      checked={hecha}
+                      onChange={(e) => alternarHecha(ev.id, e.target.checked)}
+                      aria-label={`${ev.titulo}: marcar como entregada`}
+                      title={hecha ? "Desmarcar" : "Ya la he entregado"}
+                    />
+                  )}
                   <span className="hora">{hora(ev.inicio, ev.diaCompleto)}</span>
                   <span className="cuerpo">
                     <strong>{ev.titulo}</strong>
                     {ev.ubicacion && <span className="aviso"> · {ev.ubicacion}</span>}
-                    <span className="falta">{falta.texto}</span>
+                    <span className="falta">{hecha ? "entregada" : falta.texto}</span>
+                    {otros.length > 0 && (
+                      <span className="hecha-otros">{otros.join(" y ")} ya la entregó</span>
+                    )}
                   </span>
                 </li>
               );

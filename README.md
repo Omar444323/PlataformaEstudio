@@ -21,14 +21,17 @@ ejecutar sin romper nada:
    Después añade los dos correos en `usuarios_permitidos` (hay un ejemplo comentado).
 2. `supabase/apuntes.sql`: documentos, anotaciones, bloc por asignatura y posición de lectura.
 3. `supabase/transporte.sql` y `supabase/transporte-avisos.sql`.
-4. `supabase/cron.sql`: sincronización con Blackboard cada 6 horas y avisos de entregas.
+4. `supabase/seguimiento.sql`: entregas marcadas como hechas y faltas de asistencia.
+5. `supabase/cron.sql`: sincronización con Blackboard cada 6 horas, avisos de entregas y resumen
+   semanal de los domingos.
 
 ## Edge Functions
 
 Están en `supabase/functions/`, una carpeta por función, copiadas de las desplegadas:
 
 - `sync-blackboard`: copia Blackboard al calendario de Google y escribe en `sync_log`.
-- `avisos`: notificación push con las entregas de las próximas 48 horas.
+- `avisos`: notificación push con las entregas de las próximas 48 horas, sin las que cada uno ya
+  marcó como hechas. Con `?modo=semana`, resumen de los próximos 7 días.
 - `eventos`: devuelve entregas o calendario personal como JSON para la app.
 - `transporte` y `transporte-avisos`: EMT, Cercanías y aviso a 5 minutos.
 

@@ -1364,3 +1364,53 @@ html.modo-inmersivo, .modo-inmersivo body { overflow: hidden; }
 .tr-avisar.activo { color: var(--alerta); background: var(--alerta-fondo); border-color: var(--alerta); }
 .tr-ubicacion { margin: 0 0 0.75rem; font-size: 0.86rem; }
 .tr-resumen .tr-ubicacion { margin: 0.35rem 0 0; }
+
+/* ---------- Entregas: marcar como hecha ---------- */
+.marcar-hecha {
+  flex: none; width: 1.1rem; height: 1.1rem; margin: 0.15rem 0 0;
+  accent-color: var(--ok); cursor: pointer;
+}
+.evento.hecha { opacity: 0.6; border-left-color: var(--ok); }
+.evento.hecha .cuerpo strong { text-decoration: line-through; text-decoration-color: var(--tinta-tenue); }
+.evento.hecha .falta { color: var(--ok); font-weight: 600; }
+.hecha-otros { font-size: 0.78rem; color: var(--ok); }
+@media (max-width: 640px) {
+  .evento { position: relative; }
+  .evento .marcar-hecha { position: absolute; top: 0.75rem; right: 0.7rem; }
+}
+
+/* ---------- Faltas ---------- */
+.faltas { display: grid; gap: 1.25rem; max-width: 52rem; }
+.faltas .panel + .panel { margin-top: 0; }
+.faltas h2 { font-size: 1.02rem; margin: 0 0 0.85rem; }
+.faltas-hoy { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.falta-rapida {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem;
+  border-left: 3px solid var(--modulo, var(--linea)); text-align: left;
+}
+.falta-rapida:disabled { opacity: 0.55; cursor: default; }
+.falta-rapida-nombre { font-weight: 600; }
+.casilla { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; color: var(--tinta-suave); }
+.entrada.corta-fecha { width: auto; }
+.faltas .fila-formulario { align-items: center; }
+.faltas .fila-formulario select.entrada { width: auto; max-width: 100%; }
+
+.faltas-modulos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.falta-modulo { display: grid; gap: 0.3rem; padding-left: 0.65rem; border-left: 3px solid var(--modulo, var(--linea)); }
+.falta-modulo-cabecera { display: flex; justify-content: space-between; gap: 1rem; }
+.falta-modulo-cifra { font-variant-numeric: tabular-nums; font-size: 0.88rem; color: var(--tinta-suave); }
+.barra-faltas { display: block; height: 0.4rem; background: var(--rejilla); border-radius: 999px; overflow: hidden; }
+.barra-faltas span { display: block; height: 100%; background: var(--ok); }
+.falta-modulo.cerca .barra-faltas span { background: var(--alerta); }
+.falta-modulo.cerca .falta-modulo-cifra { color: var(--alerta); font-weight: 600; }
+.falta-modulo.pasado .barra-faltas span { background: var(--fallo); }
+.falta-modulo.pasado .falta-modulo-cifra { color: var(--fallo); font-weight: 600; }
+
+.lista-faltas { list-style: none; margin: 0; padding: 0; }
+.lista-faltas li {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0 0.5rem 0.6rem; border-left: 3px solid var(--modulo, var(--linea));
+  border-bottom: 1px solid var(--linea);
+}
+.lista-faltas-fecha { font-size: 0.85rem; color: var(--tinta-suave); min-width: 6.5rem; text-transform: capitalize; }
+.lista-faltas-modulo { flex: 1; font-weight: 500; }
